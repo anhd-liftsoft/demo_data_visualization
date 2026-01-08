@@ -1,0 +1,821 @@
+{% load custom_filters %}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Visualization</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 16px;
+        }
+        
+        .info {
+            color: #888;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .chart-container {
+            margin-top: 20px;
+            margin-bottom: 40px;
+        }
+        
+        /* Data Table Styles */
+        .data-table-section {
+            margin-top: 40px;
+        }
+        
+        .section-title {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #007bff;
+            padding-bottom: 10px;
+        }
+        
+        /* Filter Controls */
+        .filter-controls {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .filter-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 15px;
+            align-items: flex-end;
+        }
+        
+        .filter-group {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .filter-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #495057;
+            font-size: 14px;
+        }
+        
+        .filter-group input,
+        .filter-group select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .filter-group input:focus,
+        .filter-group select:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
+        }
+        
+        .range-inputs {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .range-inputs input {
+            flex: 1;
+        }
+        
+        .range-inputs span {
+            color: #6c757d;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-primary {
+            background-color: #007bff;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #0056b3;
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #545b62;
+        }
+        
+        .btn-success {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background-color: #218838;
+        }
+        
+        /* Search and Controls */
+        .table-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .search-box {
+            flex: 1;
+            min-width: 300px;
+            position: relative;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 10px 40px 10px 15px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .search-icon {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+        }
+        
+        .per-page-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .per-page-selector select {
+            padding: 8px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        /* Table Styles */
+        .table-wrapper {
+            overflow-x: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+        }
+        
+        thead {
+            background-color: #343a40;
+            color: white;
+        }
+        
+        th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+            white-space: nowrap;
+            position: relative;
+        }
+        
+        th:hover {
+            background-color: #23272b;
+        }
+        
+        th.sortable::after {
+            content: ' ⇅';
+            opacity: 0.5;
+        }
+        
+        th.sort-asc::after {
+            content: ' ▲';
+            opacity: 1;
+        }
+        
+        th.sort-desc::after {
+            content: ' ▼';
+            opacity: 1;
+        }
+        
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        tbody tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        
+        /* Pagination */
+        .pagination-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .pagination-info {
+            color: #6c757d;
+            font-size: 14px;
+        }
+        
+        .pagination {
+            display: flex;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            gap: 5px;
+        }
+        
+        .pagination a,
+        .pagination span {
+            padding: 8px 12px;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            text-decoration: none;
+            color: #007bff;
+            transition: all 0.3s;
+        }
+        
+        .pagination a:hover {
+            background-color: #007bff;
+            color: white;
+        }
+        
+        .pagination .active {
+            background-color: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+        
+        .pagination .disabled {
+            color: #6c757d;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+        
+        .pagination .disabled:hover {
+            background-color: transparent;
+            color: #6c757d;
+        }
+        
+        /* Collapsible Filter Section */
+        .filter-toggle {
+            cursor: pointer;
+            padding: 10px;
+            background-color: #007bff;
+            color: white;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            text-align: center;
+            font-weight: 600;
+        }
+        
+        .filter-toggle:hover {
+            background-color: #0056b3;
+        }
+        
+        .filter-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+        
+        .filter-content.active {
+            max-height: 1000px;
+        }
+        
+        /* Badge Styles */
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 3px;
+            background-color: #007bff;
+            color: white;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Biểu Đồ Trực Quan Hóa Dữ Liệu</h1>
+        <p class="subtitle">Theo dõi và phân tích dữ liệu thời gian thực</p>
+        <p class="info">Dữ liệu được cập nhật liên tục để cung cấp thông tin chính xác nhất</p>
+        
+        <div class="chart-container">
+            {{ chart_html|safe }}
+        </div>
+        
+        <!-- Data Table Section -->
+        <div class="data-table-section">
+            <h2 class="section-title">📋 Bảng Dữ Liệu Chi Tiết</h2>
+            
+            <!-- Filter Toggle -->
+            <div class="filter-toggle" onclick="toggleFilters()">
+                🔍 Hiển thị/Ẩn Bộ Lọc <span class="badge" id="filter-badge">{{ total_records }} bản ghi</span>
+            </div>
+            
+            <!-- Filter Controls -->
+            <div class="filter-content active" id="filterContent">
+                <form method="GET" action="" id="filterForm">
+                    <div class="filter-controls">
+                        <!-- Search -->
+                        <div class="filter-row">
+                            <div class="filter-group" style="flex: 2;">
+                                <label for="search">🔍 Tìm kiếm (tất cả các cột)</label>
+                                <input type="text" id="search" name="search" value="{{ search_query }}" placeholder="Nhập từ khóa tìm kiếm...">
+                            </div>
+                            
+                            <div class="filter-group">
+                                <label for="per_page">Số bản ghi/trang</label>
+                                <select id="per_page" name="per_page">
+                                    <option value="10" {% if per_page == 10 %}selected{% endif %}>10</option>
+                                    <option value="25" {% if per_page == 25 %}selected{% endif %}>25</option>
+                                    <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+                                    <option value="100" {% if per_page == 100 %}selected{% endif %}>100</option>
+                                    <option value="200" {% if per_page == 200 %}selected{% endif %}>200</option>
+                                </select>
+                            </div>
+
+                            <div class="filter-group">
+                                <label>⚙️ Sort By</label>
+                                <select name="sort_by" id="sort_by">
+                                    <option value="open_time" {% if sort_by == 'open_time' %}selected{% endif %}>Open Time</option>
+                                    <option value="open" {% if sort_by == 'open' %}selected{% endif %}>Open</option>
+                                    <option value="high" {% if sort_by == 'high' %}selected{% endif %}>High</option>
+                                    <option value="low" {% if sort_by == 'low' %}selected{% endif %}>Low</option>
+                                    <option value="close" {% if sort_by == 'close' %}selected{% endif %}>Close</option>
+                                    <option value="volume" {% if sort_by == 'volume' %}selected{% endif %}>Volume</option>
+                                    <option value="number_of_trades" {% if sort_by == 'number_of_trades' %}selected{% endif %}>Number of Trades</option>
+                                </select>
+                            </div>
+                            
+                            <div class="filter-group">
+                                <label>📐 Sort Order</label>
+                                <select name="sort_order" id="sort_order">
+                                    <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>Ascending (⬆️)</option>
+                                    <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>Descending (⬇️)</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <!-- Price Filters -->
+                        <div class="filter-row">
+                            <div class="filter-group">
+                                <label>💰 Open Price</label>
+                                <div class="range-inputs">
+                                    <input type="number" name="open_min" placeholder="Min" value="{{ filters.open_min }}" step="100">
+                                    <span>-</span>
+                                    <input type="number" name="open_max" placeholder="Max" value="{{ filters.open_max }}" step="100">
+                                </div>
+                                <small style="color: #6c757d;">Range: {{ stats.open_min|floatformat:2 }} - {{ stats.open_max|floatformat:2 }}</small>
+                            </div>
+
+                            <div class="filter-group">
+                                <label>📈 High Price</label>
+                                <div class="range-inputs">
+                                    <input type="number" name="high_min" placeholder="Min" value="{{ filters.high_min }}" step="100">
+                                    <span>-</span>
+                                    <input type="number" name="high_max" placeholder="Max" value="{{ filters.high_max }}" step="100">
+                                </div>
+                                <small style="color: #6c757d;">Range: {{ stats.high_min|floatformat:2 }} - {{ stats.high_max|floatformat:2 }}</small>
+                            </div>
+
+                            <div class="filter-group">
+                                <label>📉 Low Price</label>
+                                <div class="range-inputs">
+                                    <input type="number" name="low_min" placeholder="Min" value="{{ filters.low_min }}" step="100">
+                                    <span>-</span>
+                                    <input type="number" name="low_max" placeholder="Max" value="{{ filters.low_max }}" step="100">
+                                </div>
+                                <small style="color: #6c757d;">Range: {{ stats.low_min|floatformat:2 }} - {{ stats.low_max|floatformat:2 }}</small>
+                            </div>
+                            
+                            <div class="filter-group">
+                                <label>💵 Close Price</label>
+                                <div class="range-inputs">
+                                    <input type="number" name="close_min" placeholder="Min" value="{{ filters.close_min }}" step="100">
+                                    <span>-</span>
+                                    <input type="number" name="close_max" placeholder="Max" value="{{ filters.close_max }}" step="100">
+                                </div>
+                                <small style="color: #6c757d;">Range: {{ stats.close_min|floatformat:2 }} - {{ stats.close_max|floatformat:2 }}</small>
+                            </div>
+   
+                            <div class="filter-group">
+                                <label>📊 Volume</label>
+                                <div class="range-inputs">
+                                    <input type="number" name="volume_min" placeholder="Min" value="{{ filters.volume_min }}" step="0.01">
+                                    <span>-</span>
+                                    <input type="number" name="volume_max" placeholder="Max" value="{{ filters.volume_max }}" step="0.01">
+                                </div>
+                                <small style="color: #6c757d;">Range: {{ stats.volume_min|floatformat:2 }} - {{ stats.volume_max|floatformat:2 }}</small>
+                            </div>
+                        </div>
+                        
+                        <!-- Action Buttons -->
+                        <div class="button-group">
+                            <button type="submit" class="btn btn-primary">🔍 Áp Dụng Bộ Lọc</button>
+                            <button type="button" class="btn btn-secondary" onclick="resetFilters()">🔄 Đặt Lại</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Table -->
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th class="sortable" onclick="sortTable('open_time')">Open Time</th>
+                            <th class="sortable" onclick="sortTable('open')">Open</th>
+                            <th class="sortable" onclick="sortTable('high')">High</th>
+                            <th class="sortable" onclick="sortTable('low')">Low</th>
+                            <th class="sortable" onclick="sortTable('close')">Close</th>
+                            <th class="sortable" onclick="sortTable('volume')">Volume</th>
+                            <th class="sortable" onclick="sortTable('close_time')">Close Time</th>
+                            <th class="sortable" onclick="sortTable('quote_asset_volume')">Quote Asset Volume</th>
+                            <th class="sortable" onclick="sortTable('number_of_trades')">Trades</th>
+                            <th class="sortable" onclick="sortTable('taker_buy_base_volume')">Taker Buy Base</th>
+                            <th class="sortable" onclick="sortTable('taker_buy_quote_volume')">Taker Buy Quote</th>
+                            <th>Ignore</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in page_obj.object_list %}
+                        <tr>
+                            <td>{{ row.open_time }}</td>
+                            <td>{{ row.open|floatformat:2 }}</td>
+                            <td>{{ row.high|floatformat:2 }}</td>
+                            <td>{{ row.low|floatformat:2 }}</td>
+                            <td>{{ row.close|floatformat:2 }}</td>
+                            <td>{{ row.volume|floatformat:8 }}</td>
+                            <td>{{ row.close_time }}</td>
+                            <td>{{ row.quote_asset_volume|floatformat:2 }}</td>
+                            <td>{{ row.number_of_trades }}</td>
+                            <td>{{ row.taker_buy_base_volume|floatformat:8 }}</td>
+                            <td>{{ row.taker_buy_quote_volume|floatformat:2 }}</td>
+                            <td>{{ row.ignore }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="12" style="text-align: center; padding: 20px; color: #6c757d;">
+                                Không tìm thấy dữ liệu phù hợp với bộ lọc
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            <div class="pagination-wrapper">
+                <div class="pagination-info">
+                    Hiển thị {{ page_obj.object_list|length }} trong tổng số {{ total_records }} bản ghi
+                </div>
+                
+                <div class="pagination">
+                    {% if has_previous %}
+                        <a href="?page=1&sort_by={{ sort_by }}&sort_order={{ sort_order }}&search={{ search_query }}&per_page={{ per_page }}&open_min={{ filters.open_min }}&open_max={{ filters.open_max }}&high_min={{ filters.high_min }}&high_max={{ filters.high_max }}&low_min={{ filters.low_min }}&low_max={{ filters.low_max }}&close_min={{ filters.close_min }}&close_max={{ filters.close_max }}&volume_min={{ filters.volume_min }}&volume_max={{ filters.volume_max }}">« Đầu</a>
+                        <a href="?page={{ previous_page }}&sort_by={{ sort_by }}&sort_order={{ sort_order }}&search={{ search_query }}&per_page={{ per_page }}&open_min={{ filters.open_min }}&open_max={{ filters.open_max }}&high_min={{ filters.high_min }}&high_max={{ filters.high_max }}&low_min={{ filters.low_min }}&low_max={{ filters.low_max }}&close_min={{ filters.close_min }}&close_max={{ filters.close_max }}&volume_min={{ filters.volume_min }}&volume_max={{ filters.volume_max }}">‹ Trước</a>
+                    {% else %}
+                        <span class="disabled">« Đầu</span>
+                        <span class="disabled">‹ Trước</span>
+                    {% endif %}
+                    
+                    {% for i in total_pages|make_range %}
+                        {% if i == current_page %}
+                            <span class="active">{{ i }}</span>
+                        {% else %}
+                            <a href="?page={{ i }}&sort_by={{ sort_by }}&sort_order={{ sort_order }}&search={{ search_query }}&per_page={{ per_page }}&open_min={{ filters.open_min }}&open_max={{ filters.open_max }}&high_min={{ filters.high_min }}&high_max={{ filters.high_max }}&low_min={{ filters.low_min }}&low_max={{ filters.low_max }}&close_min={{ filters.close_min }}&close_max={{ filters.close_max }}&volume_min={{ filters.volume_min }}&volume_max={{ filters.volume_max }}">{{ i }}</a>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if has_next %}
+                        <a href="?page={{ next_page }}&sort_by={{ sort_by }}&sort_order={{ sort_order }}&search={{ search_query }}&per_page={{ per_page }}&open_min={{ filters.open_min }}&open_max={{ filters.open_max }}&high_min={{ filters.high_min }}&high_max={{ filters.high_max }}&low_min={{ filters.low_min }}&low_max={{ filters.low_max }}&close_min={{ filters.close_min }}&close_max={{ filters.close_max }}&volume_min={{ filters.volume_min }}&volume_max={{ filters.volume_max }}">Sau ›</a>
+                        <a href="?page={{ total_pages }}&sort_by={{ sort_by }}&sort_order={{ sort_order }}&search={{ search_query }}&per_page={{ per_page }}&open_min={{ filters.open_min }}&open_max={{ filters.open_max }}&high_min={{ filters.high_min }}&high_max={{ filters.high_max }}&low_min={{ filters.low_min }}&low_max={{ filters.low_max }}&close_min={{ filters.close_min }}&close_max={{ filters.close_max }}&volume_min={{ filters.volume_min }}&volume_max={{ filters.volume_max }}">Cuối »</a>
+                    {% else %}
+                        <span class="disabled">Sau ›</span>
+                        <span class="disabled">Cuối »</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function toggleFilters() {
+            const filterContent = document.getElementById('filterContent');
+            filterContent.classList.toggle('active');
+        }
+        
+        function sortTable(column) {
+            const sortBy = document.getElementById('sort_by');
+            const sortOrder = document.getElementById('sort_order');
+            
+            if (sortBy.value === column) {
+                sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortBy.value = column;
+                sortOrder.value = 'asc';
+            }
+            
+            document.getElementById('filterForm').submit();
+        }
+        
+        // ===== AJAX FUNCTIONALITY =====
+        let currentFilters = {
+            search: '{{ search_query }}',
+            sort_by: '{{ sort_by }}',
+            sort_order: '{{ sort_order }}',
+            per_page: {{ per_page }},
+            page: {{ current_page }},
+            open_min: '{{ filters.open_min }}',
+            open_max: '{{ filters.open_max }}',
+            high_min: '{{ filters.high_min }}',
+            high_max: '{{ filters.high_max }}',
+            low_min: '{{ filters.low_min }}',
+            low_max: '{{ filters.low_max }}',
+            close_min: '{{ filters.close_min }}',
+            close_max: '{{ filters.close_max }}',
+            volume_min: '{{ filters.volume_min }}',
+            volume_max: '{{ filters.volume_max }}'
+        };
+        
+        function showLoading() {
+            const tbody = document.querySelector('tbody');
+            tbody.innerHTML = '<tr><td colspan="12" style="text-align: center; padding: 40px;"><div style="font-size: 20px;">⏳ Đang tải dữ liệu...</div></td></tr>';
+        }
+        
+        function loadTableData(filters = currentFilters) {
+            showLoading();
+            
+            // Build query string
+            const params = new URLSearchParams();
+            for (const [key, value] of Object.entries(filters)) {
+                if (value) params.append(key, value);
+            }
+            
+            fetch('/api/table-data/?' + params.toString())
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        updateTable(data.data);
+                        updatePagination(data.pagination, filters);
+                        updateFilterBadge(data.pagination.total_records);
+                        currentFilters = filters;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    const tbody = document.querySelector('tbody');
+                    tbody.innerHTML = '<tr><td colspan="12" style="text-align: center; padding: 20px; color: #dc3545;">❌ Lỗi khi tải dữ liệu. Vui lòng thử lại.</td></tr>';
+                });
+        }
+        
+        function updateTable(data) {
+            const tbody = document.querySelector('tbody');
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="12" style="text-align: center; padding: 20px; color: #6c757d;">Không tìm thấy dữ liệu phù hợp với bộ lọc</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = data.map(row => `
+                <tr>
+                    <td>${row.open_time}</td>
+                    <td>${parseFloat(row.open).toFixed(2)}</td>
+                    <td>${parseFloat(row.high).toFixed(2)}</td>
+                    <td>${parseFloat(row.low).toFixed(2)}</td>
+                    <td>${parseFloat(row.close).toFixed(2)}</td>
+                    <td>${parseFloat(row.volume).toFixed(8)}</td>
+                    <td>${row.close_time}</td>
+                    <td>${parseFloat(row.quote_asset_volume).toFixed(2)}</td>
+                    <td>${row.number_of_trades}</td>
+                    <td>${parseFloat(row.taker_buy_base_volume).toFixed(8)}</td>
+                    <td>${parseFloat(row.taker_buy_quote_volume).toFixed(2)}</td>
+                    <td>${row.ignore}</td>
+                </tr>
+            `).join('');
+        }
+        
+        function updatePagination(pagination, filters) {
+            const paginationInfo = document.querySelector('.pagination-info');
+            paginationInfo.textContent = `Hiển thị ${pagination.showing} trong tổng số ${pagination.total_records} bản ghi`;
+            
+            const paginationDiv = document.querySelector('.pagination');
+            let html = '';
+            
+            // First and Previous buttons
+            if (pagination.has_previous) {
+                html += `<a href="#" onclick="goToPage(1); return false;">« Đầu</a>`;
+                html += `<a href="#" onclick="goToPage(${pagination.previous_page}); return false;">‹ Trước</a>`;
+            } else {
+                html += `<span class="disabled">« Đầu</span>`;
+                html += `<span class="disabled">‹ Trước</span>`;
+            }
+            
+            // Page numbers
+            const maxPages = Math.min(10, pagination.total_pages);
+            for (let i = 1; i <= maxPages; i++) {
+                if (i === pagination.current_page) {
+                    html += `<span class="active">${i}</span>`;
+                } else {
+                    html += `<a href="#" onclick="goToPage(${i}); return false;">${i}</a>`;
+                }
+            }
+            
+            // Next and Last buttons
+            if (pagination.has_next) {
+                html += `<a href="#" onclick="goToPage(${pagination.next_page}); return false;">Sau ›</a>`;
+                html += `<a href="#" onclick="goToPage(${pagination.total_pages}); return false;">Cuối »</a>`;
+            } else {
+                html += `<span class="disabled">Sau ›</span>`;
+                html += `<span class="disabled">Cuối »</span>`;
+            }
+            
+            paginationDiv.innerHTML = html;
+        }
+        
+        function updateFilterBadge(totalRecords) {
+            document.getElementById('filter-badge').textContent = `${totalRecords} bản ghi`;
+        }
+        
+        function goToPage(page) {
+            currentFilters.page = page;
+            loadTableData(currentFilters);
+        }
+        
+        function applyFilters(event) {
+            if (event) event.preventDefault();
+            
+            const form = document.getElementById('filterForm');
+            const formData = new FormData(form);
+            
+            const filters = {
+                search: formData.get('search') || '',
+                sort_by: formData.get('sort_by') || 'open_time',
+                sort_order: formData.get('sort_order') || 'desc',
+                per_page: formData.get('per_page') || 25,
+                page: 1, // Reset to first page
+                open_min: formData.get('open_min') || '',
+                open_max: formData.get('open_max') || '',
+                high_min: formData.get('high_min') || '',
+                high_max: formData.get('high_max') || '',
+                low_min: formData.get('low_min') || '',
+                low_max: formData.get('low_max') || '',
+                close_min: formData.get('close_min') || '',
+                close_max: formData.get('close_max') || '',
+                volume_min: formData.get('volume_min') || '',
+                volume_max: formData.get('volume_max') || ''
+            };
+            
+            loadTableData(filters);
+            updateSortIndicators(filters.sort_by, filters.sort_order);
+        }
+        
+        function sortTable(column) {
+            if (currentFilters.sort_by === column) {
+                currentFilters.sort_order = currentFilters.sort_order === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentFilters.sort_by = column;
+                currentFilters.sort_order = 'asc';
+            }
+            
+            currentFilters.page = 1; // Reset to first page
+            
+            // Update form values
+            document.getElementById('sort_by').value = currentFilters.sort_by;
+            document.getElementById('sort_order').value = currentFilters.sort_order;
+            
+            loadTableData(currentFilters);
+            updateSortIndicators(currentFilters.sort_by, currentFilters.sort_order);
+        }
+        
+        function updateSortIndicators(sortBy, sortOrder) {
+            const headers = document.querySelectorAll('th.sortable');
+            headers.forEach(header => {
+                header.classList.remove('sort-asc', 'sort-desc');
+                const column = header.getAttribute('onclick').match(/'(.+)'/)[1];
+                if (column === sortBy) {
+                    header.classList.add('sort-' + sortOrder);
+                }
+            });
+        }
+        
+        function resetFilters() {
+            document.getElementById('filterForm').reset();
+            currentFilters = {
+                search: '',
+                sort_by: 'open_time',
+                sort_order: 'desc',
+                per_page: 25,
+                page: 1,
+                open_min: '',
+                open_max: '',
+                high_min: '',
+                high_max: '',
+                low_min: '',
+                low_max: '',
+                close_min: '',
+                close_max: '',
+                volume_min: '',
+                volume_max: ''
+            };
+            loadTableData(currentFilters);
+            updateSortIndicators('open_time', 'desc');
+        }
+        
+        function exportData() {
+            alert('Chức năng xuất CSV sẽ được triển khai trong phiên bản tiếp theo!');
+            // In a real implementation, you would submit a request to export data
+        }
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Attach form submit handler
+            const form = document.getElementById('filterForm');
+            form.addEventListener('submit', applyFilters);
+            
+            // Handle per_page change
+            document.getElementById('per_page').addEventListener('change', function() {
+                applyFilters();
+            });
+            
+            // Update initial sort indicators
+            updateSortIndicators('{{ sort_by }}', '{{ sort_order }}');
+        });
+    </script>
+</body>
+</html>
